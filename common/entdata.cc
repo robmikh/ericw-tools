@@ -230,12 +230,15 @@ std::vector<entdict_t> EntData_Parse(const mbsp_t &bsp)
  * EntData_Write
  * ================
  */
-std::string EntData_Write(const std::vector<entdict_t> &ents)
+std::string EntData_Write(const std::vector<entdict_t> &ents, bool omit_empty_values)
 {
     std::string out;
     for (const auto &ent : ents) {
         out += "{\n";
         for (const auto &epair : ent) {
+            if (omit_empty_values && epair.second.empty()) {
+                continue;
+            }
             fmt::format_to(std::back_inserter(out), "\"{}\" \"{}\"\n", epair.first, epair.second);
         }
         out += "}\n";

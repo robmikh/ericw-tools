@@ -1071,7 +1071,7 @@ int bsputil_main(int _argc, const char **_argv)
                     }
                 }
 
-                bsp.dentdata = EntData_Write(ents);
+                bsp.dentdata = EntData_Write(ents, bsp.loadversion->game->omits_empty_entity_values);
             }
 
             // adjust vertices

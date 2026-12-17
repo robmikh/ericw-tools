@@ -4,6 +4,7 @@
 #include <light/ltface.hh>
 #include <light/surflight.hh>
 #include <common/bspinfo.hh>
+#include <common/entdata.h>
 #include <common/litfile.hh>
 #include <common/lightgrid.hh>
 #include <qbsp/qbsp.hh>
@@ -1343,6 +1344,63 @@ TEST(ltfaceHL, switchableLightStyleZeroFirst)
     EXPECT_EQ(face->styles[0], 0);
     EXPECT_EQ(face->styles[1], 32);
     EXPECT_NE(face->lightofs, -1);
+}
+
+TEST(ltfaceHL, emptyEntityValuesOmitted)
+{
+    auto [bsp, bspx] = QbspVisLight_HL("hl_empty_values.map", {});
+
+    EXPECT_EQ(bsp.dentdata.find("\"empty_world_key\""), std::string::npos);
+    EXPECT_EQ(bsp.dentdata.find("\"empty_entity_key\""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"normal_world_key\" \"value\""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"normal_entity_key\" \"value\""), std::string::npos);
+}
+
+TEST(ltfaceHL, lightRewriteOmitsExistingEmptyEntityValues)
+{
+    // First produce an HL BSP.
+    QbspVisLight_HL("hl_empty_values.map", {});
+
+    fs::path bsp_dir = fs::path(test_halflife_maps_dir);
+    if (bsp_dir.empty()) {
+        bsp_dir = fs::current_path();
+    } else {
+        bsp_dir = fs::weakly_canonical(bsp_dir);
+    }
+    fs::path bsp_path = bsp_dir / "hl_empty_values.bsp";
+
+    // Inject an empty-valued property as if it came from an older/foreign BSP.
+    {
+        bspdata_t bspdata;
+        LoadBSPFile(bsp_path, &bspdata);
+        bspdata.version->game->init_filesystem(bsp_path, qbsp_options);
+        ConvertBSPFormat(&bspdata, &bspver_generic);
+
+        mbsp_t &bsp = std::get<mbsp_t>(bspdata.bsp);
+        auto ents = EntData_Parse(bsp);
+        ASSERT_FALSE(ents.empty());
+        ents[0].set("injected_empty_key", "");
+        bsp.dentdata = EntData_Write(ents);
+
+        ConvertBSPFormat(&bspdata, bspdata.loadversion);
+        WriteBSPFile(bsp_path, &bspdata);
+    }
+
+    // Light should omit the injected empty value when rewriting the entity lump.
+    {
+        auto wal_metadata_path = std::filesystem::path(testmaps_dir) / "q2_wal_metadata";
+        std::vector<std::string> light_args{
+            "", "-nodefaultpaths", "-onlyents", "-path", wal_metadata_path.string(), bsp_path.string()};
+        light_main(light_args);
+    }
+
+    bspdata_t bspdata;
+    LoadBSPFile(bsp_path, &bspdata);
+    ConvertBSPFormat(&bspdata, &bspver_generic);
+    const mbsp_t &bsp = std::get<mbsp_t>(bspdata.bsp);
+
+    EXPECT_EQ(bsp.dentdata.find("\"injected_empty_key\""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"normal_world_key\" \"value\""), std::string::npos);
 }
 
 TEST(ltfaceQ1, litNotGenerated)

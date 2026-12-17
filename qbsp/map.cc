@@ -2485,6 +2485,10 @@ void WriteEntitiesToString()
                 continue;
             }
 
+            if (qbsp_options.target_game->omits_empty_entity_values && ep.second.empty()) {
+                continue;
+            }
+
             if (ep.first.size() >= qbsp_options.target_game->max_entity_key - 1) {
                 logging::print("WARNING: {} at {} has long key {} (length {} >= {})\n", entity.epairs.get("classname"),
                     entity.origin, ep.first, ep.first.size(), qbsp_options.target_game->max_entity_key - 1);

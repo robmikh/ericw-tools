@@ -2580,6 +2580,29 @@ TEST(qbspHL, notexDefault)
     }
 }
 
+TEST(qbspHL, emptyEntityValuesOmitted)
+{
+    const auto [bsp, bspx, prt] = LoadTestmap("hl_empty_values.map", {"-hlbsp"});
+
+    EXPECT_EQ(bsp.dentdata.find("\"empty_world_key\""), std::string::npos);
+    EXPECT_EQ(bsp.dentdata.find("\"empty_entity_key\""), std::string::npos);
+
+    EXPECT_NE(bsp.dentdata.find("\"space_world_key\" \" \""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"space_entity_key\" \" \""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"normal_world_key\" \"value\""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"normal_entity_key\" \"value\""), std::string::npos);
+}
+
+TEST(qbsp, emptyEntityValuesPreservedInQuake)
+{
+    const auto [bsp, bspx, prt] = LoadTestmap("hl_empty_values.map", {"-notex"});
+
+    EXPECT_NE(bsp.dentdata.find("\"empty_world_key\" \"\""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"empty_entity_key\" \"\""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"normal_world_key\" \"value\""), std::string::npos);
+    EXPECT_NE(bsp.dentdata.find("\"normal_entity_key\" \"value\""), std::string::npos);
+}
+
 TEST(qbspHL, liquids)
 {
     const auto [bsp, bspx, prt] = LoadTestmap("hl_liquids.map", {"-hlbsp", "-notex"});

@@ -485,6 +485,10 @@ struct gamedef_t
     // TODO: move this back to gamedef_q1_like_t; should not be public
     bool allows_hl_contents = false;
 
+    // whether entity properties with empty values are omitted from the entity lump
+    // (GoldSrc's qbsp omits these)
+    bool omits_empty_entity_values = false;
+
     // base dir for searching for paths, in case we are in a mod dir
     // note: we need this to be able to be overridden via options
     const std::string default_base_dir = {};

@@ -544,6 +544,7 @@ struct gamedef_hl_t : public gamedef_q1_like_t<GAME_HALF_LIFE>
     {
         has_rgb_lightmap = true;
         allows_hl_contents = true;
+        omits_empty_entity_values = true;
     }
 
     std::span<const aabb3d> get_hull_sizes() const override

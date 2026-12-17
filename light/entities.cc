@@ -274,10 +274,13 @@ static std::string EntDict_PrettyDescription(const mbsp_t *bsp, const entdict_t 
 
 bool EntDict_CheckNoEmptyValues(const mbsp_t *bsp, const entdict_t &entdict)
 {
+    const bool omit_empty_values =
+        bsp != nullptr && bsp->loadversion != nullptr && bsp->loadversion->game->omits_empty_entity_values;
+
     bool ok = true;
     // empty values warning
     for (const auto &keyval : entdict) {
-        if (keyval.first.empty() || keyval.second.empty()) {
+        if (keyval.first.empty() || (keyval.second.empty() && !omit_empty_values)) {
             logging::print("WARNING: {} has empty key/value \"{}\" \"{}\"\n", EntDict_PrettyDescription(bsp, entdict),
                 keyval.first, keyval.second);
             ok = false;
@@ -1329,7 +1332,7 @@ const entdict_t *FindEntDictWithKeyPair(const std::string &key, const std::strin
  */
 void WriteEntitiesToString(const settings::worldspawn_keys &cfg, mbsp_t *bsp)
 {
-    bsp->dentdata = EntData_Write(entdicts);
+    bsp->dentdata = EntData_Write(entdicts, bsp->loadversion->game->omits_empty_entity_values);
 
     /* FIXME - why are we printing this here? */
     logging::print("{} switchable light styles ({} max)\n", lightstyleForTargetname.size(),
